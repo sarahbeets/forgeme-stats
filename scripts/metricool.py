@@ -535,6 +535,7 @@ def preparer(mois, dossier: Path, jusqua=None):
             if km.get("spend") and abs(somme - km["spend"]) > max(0.5, km["spend"] * 0.01):
                 print("ATTENTION : dépense Meta du compte (%.2f €) différente de la somme des campagnes (%.2f €), "
                       "synchronisation Metricool décalée entre les deux niveaux." % (km["spend"], somme), file=sys.stderr)
+            if km.get("spend") and abs(somme - km["spend"]) > 0.005:
                 if t["rows"] and len(t["rows"]) == len(cm):
                     imp = sum(r.get("impressions") or 0 for r in t["rows"])
                     km["impressions"], km["spend"] = imp, round(somme, 2)
