@@ -981,12 +981,13 @@ function pubPlateforme(parent,m,prevM,key,nom){
   var sec=h("div",{class:"theme net-"+key});parent.appendChild(sec);
   sec.appendChild(h("div",{class:"plat-head"},h("span",{class:"plat-name",text:nom}),h("span",{class:"plat-title"},rich(a.title||"Diffusion, résultats et coûts"))));
   var chiffres=0;
-  [["impressions","reach","frequency","spend"],
+  var rangs=[["impressions","reach","frequency","spend"],
    ["results","costPerResult","installs","costPerInstall","conversions","clicks","linkClicks"],
    ["cpm","cpc","ctr"],
-   ["videoViews","thruPlays","views6s","profileVisits","follows"]].forEach(function(keys){
-    var g=rowGrid(tiles(m,"ads",key,keys,prevM),chiffres?"margin-top:14px":null);if(g){sec.appendChild(g);chiffres++;}
-  });
+   ["videoViews","thruPlays","views6s","profileVisits","follows"]].map(function(keys){return tiles(m,"ads",key,keys,prevM);}).filter(function(t){return t.length;});
+  /* deux cartes seules sur deux lignes qui se suivent partagent la même ligne */
+  for(var i=0;i<rangs.length-1;i++){if(rangs[i].length===1&&rangs[i+1].length===1){rangs[i]=rangs[i].concat(rangs.splice(i+1,1)[0]);}}
+  rangs.forEach(function(t){sec.appendChild(rowGrid(t,chiffres?"margin-top:14px":null));chiffres++;});
   if(a.note)sec.appendChild(h("div",{style:chiffres?"margin-top:14px":null},noteCard(null,a.note)));
   if(a.campaigns&&a.campaigns.rows&&a.campaigns.rows.length){
     var tc=tableCard(a.campaigns,"campagnes");

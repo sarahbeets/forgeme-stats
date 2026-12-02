@@ -547,6 +547,12 @@ def preparer(mois, dossier: Path, jusqua=None):
                         if km.get(base):
                             km[cle] = round(km["spend"] / km[base], 2)
                     print("  Cartes Meta alignées sur la somme des campagnes pour coller au tableau.", file=sys.stderr)
+            portee = sum(r.get("reach") or 0 for r in t["rows"])
+            if t["rows"] and len(t["rows"]) == len(cm) and km.get("reach") and km["reach"] > portee:
+                print("ATTENTION : portée Meta du compte (%d) supérieure à la somme des campagnes (%d), portée et répétition "
+                      "du compte écartées de la page." % (km["reach"], portee), file=sys.stderr)
+                km.pop("reach", None)
+                km.pop("frequency", None)
             if (km.get("linkClicks") or 0) > (km.get("clicks") or 0):
                 print("ATTENTION : plus de clics sur le lien que de clics dans Metricool, clics Meta écartés de la page.", file=sys.stderr)
                 for cle in ("clicks", "linkClicks", "ctr", "cpc"):
