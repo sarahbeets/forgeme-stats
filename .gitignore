@@ -3,3 +3,6 @@ __pycache__/
 brut/
 *.clair.json
 .DS_Store
+
+# captures de vérification, jamais dans le dépôt
+/*.png
