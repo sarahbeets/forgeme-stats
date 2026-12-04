@@ -188,6 +188,25 @@ td.title a:hover{color:var(--rose-ink);background-image:linear-gradient(var(--ro
 td.top{font-weight:700;color:var(--ink)}
 td.eng{color:var(--rose-ink);font-weight:700}
 .tnote{font-size:13px;color:var(--muted);padding:12px 16px 10px;border-top:1px solid var(--line)}
+/* frise des phases publicitaires */
+.frise{display:grid;grid-template-columns:128px repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;min-width:560px}
+.frise .fh{font-size:12.5px;color:var(--muted);line-height:1.35;padding:0 2px 6px}
+.frise .fh b{display:block;color:var(--ink);font-weight:700;font-size:14.5px;margin-bottom:2px}
+.frise .fl{font-size:14px;color:var(--ink-2);font-weight:600;display:flex;align-items:center}
+.frise .fc{border-radius:12px;padding:10px 12px;font-size:15px;font-weight:700;line-height:1.3;border:1.5px solid transparent;font-variant-numeric:tabular-nums}
+.frise .fc small{display:block;font-size:12.5px;font-weight:500}
+.frise .fc.fait.meta{background:#0866FF;color:#fff}.frise .fc.fait.tiktok{background:#121212;color:#fff}
+.frise .fc.encours.meta{background:#E6F0FF;border-color:#0866FF;color:#0A5BD6}.frise .fc.encours.tiktok{background:#EAFBFB;border-color:#121212;color:#121212}
+.frise .fc.propose{background:var(--white);border-style:dashed}.frise .fc.propose.meta{border-color:#0866FF;color:#0A5BD6}.frise .fc.propose.tiktok{border-color:#121212;color:#121212}
+.frise .fc.ajuster{background:var(--sand);color:var(--sand-ink)}
+.frise .ft{font-size:13.5px;color:var(--ink);font-weight:700;padding:10px 2px 0;border-top:1px solid var(--line)}
+.frise-leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:13px;color:var(--muted)}
+.frise-leg i{display:inline-block;width:24px;height:13px;border-radius:4px;vertical-align:-2px;margin-right:7px;border:1.5px solid transparent}
+.frise-leg i.fait{background:linear-gradient(90deg,#0866FF 50%,#121212 50%)}.frise-leg i.encours{background:#E6F0FF;border-color:#0866FF}
+.frise-leg i.propose{border:1.5px dashed #0866FF;background:var(--white)}.frise-leg i.ajuster{background:var(--sand)}
+.frise-note{font-size:13px;color:var(--muted);margin-top:10px}
+.frise .fx{position:sticky;left:0;z-index:1;background:var(--white)}
+@media (max-width:520px){.frise{grid-template-columns:92px repeat(3,minmax(118px,1fr));min-width:470px;gap:6px}.frise .fl{font-size:13px}.frise .fc{font-size:14px;padding:9px 10px}}
 @media (max-width:520px){th,td{padding:11px 12px}}
 table.cmp{min-width:480px}
 td.name{color:var(--ink);white-space:nowrap}
@@ -598,6 +617,27 @@ var COLS={
   tiktokIos:{l:"TikTok iOS",f:euroCourt,nt:1},total:{l:"Total",f:euroCourt,nt:1},videos:{l:"Vidéos",txt:1}
 };
 function compactOrInt(v){return compact(v);}
+var ETATS={fait:"terminé",encours:"en cours",propose:"proposé",ajuster:"à ajuster"};
+var ETATS_LEG={fait:"Terminé",encours:"En cours",propose:"Proposé, en attente de validation",ajuster:"À ajuster après la phase précédente"};
+function friseCard(f){
+  if(!f||!f.phases||!f.lignes||!f.lignes.length)return null;
+  var g=h("div",{class:"frise",role:"group","aria-label":f.aria||"Planning des phases publicitaires"});
+  g.appendChild(h("div",{class:"fx"}));
+  f.phases.forEach(function(p){g.appendChild(h("div",{class:"fh"},h("b",{text:p.name}),p.periode||""));});
+  f.lignes.forEach(function(l){
+    g.appendChild(h("div",{class:"fl fx",text:l.name}));
+    f.phases.forEach(function(p,i){var c=(l.cells||[])[i]||{};
+      g.appendChild(h("div",{class:"fc "+(c.etat||p.etat||"ajuster")+" "+(l.plat||"meta")},c.budget!=null?euroCourt(c.budget):"—",
+        c.installs!=null?h("small",{text:entier(c.installs)+" installation"+(c.installs>1?"s":"")}):null));});
+  });
+  g.appendChild(h("div",{class:"ft fx",text:"Total"}));
+  f.phases.forEach(function(p,i){var s=0;f.lignes.forEach(function(l){var c=(l.cells||[])[i];if(c&&c.budget!=null)s+=c.budget;});
+    g.appendChild(h("div",{class:"ft",text:euroCourt(s)+" "+(p.totalLabel||ETATS[p.etat]||"")}));});
+  var etats=[];f.phases.forEach(function(p){if(p.etat&&etats.indexOf(p.etat)<0)etats.push(p.etat);});
+  return h("div",{class:"card"},h("div",{class:"twrap"},g),
+    h("div",{class:"frise-leg"},etats.map(function(e){return h("span",null,h("i",{class:e,"aria-hidden":"true"}),ETATS_LEG[e]||e);})),
+    f.note?h("p",{class:"frise-note"},rich(f.note)):null);
+}
 function tableCard(t,kind){
   if(!t||!t.rows||!t.rows.length)return null;
   var cols=t.columns.filter(function(c){return t.rows.some(function(r){return r[c]!=null;});});
@@ -1019,6 +1059,8 @@ function secPub(m,prevM){
     if(b.note)box.appendChild(h("div",{style:b.title?null:"margin-top:14px"},noteCard(null,b.note)));
     var tc=b.table?tableCard(b.table,b.kind||"annonces"):null;
     if(tc){if(b.note||!b.title)tc.style.marginTop="14px";box.appendChild(tc);}
+    var fr=b.frise?friseCard(b.frise):null;
+    if(fr){if(b.note||!b.title)fr.style.marginTop="14px";box.appendChild(fr);}
   });
   if(a.analysis){sec.appendChild(blockHead("Publicité","Analyses et recommandations"));sec.appendChild(analysis(a.analysis));}
   return sec;
