@@ -6,7 +6,9 @@
   exporter FICHIER          écrit les données en clair dans FICHIER (à garder hors du dépôt)
   importer FICHIER          remplace les données par le contenu de FICHIER (après vérification)
   ajouter-mois FICHIER      ajoute ou remplace un mois (statut « draft » par défaut)
-  publier AAAA-MM           rend le mois visible par le client
+  ajouter-campagne FICHIER  ajoute ou remplace une campagne publicitaire, analysée sur sa propre page
+                            toutes phases réunies (statut « draft » par défaut)
+  publier ID                rend le mois (AAAA-MM) ou la campagne visible par le client
   retirer AAAA-MM           supprime un mois en attente
   verifier [FICHIER]        contrôle la structure et repère les textes restés à rédiger
   changer-mot-de-passe      rechiffre les données avec le mot de passe de FM_NOUVEAU_MOT_DE_PASSE
@@ -51,6 +53,19 @@ def controler(donnees):
         for res in ("facebook", "instagram"):
             if res in m and "followers" not in (m[res].get("kpi") or {}):
                 alertes.append("%s : abonnés %s absents" % (m.get("id"), res))
+    cids = [c.get("id") for c in donnees.get("campaigns", [])]
+    if len(cids) != len(set(cids)):
+        erreurs.append("Campagne en double : %s" % cids)
+    for c in donnees.get("campaigns", []):
+        if not re.fullmatch(r"[a-z0-9-]+", str(c.get("id", ""))):
+            erreurs.append("Identifiant de campagne invalide : %r" % c.get("id"))
+        if c.get("status") not in ("published", "draft"):
+            erreurs.append("campagne %s : statut inconnu %r" % (c.get("id"), c.get("status")))
+        if not c.get("start"):
+            erreurs.append("campagne %s : date de début absente" % c.get("id"))
+        for champ in ("start", "until", "end"):
+            if c.get(champ) is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(c[champ])):
+                erreurs.append("campagne %s : date %s invalide %r" % (c.get("id"), champ, c[champ]))
     for chemin, t in textes(donnees):
         if A_REDIGER in t:
             erreurs.append("Texte à rédiger : %s" % chemin)
@@ -75,8 +90,8 @@ def main(argv):
     cmd, args = argv[0], argv[1:]
     if cmd == "verifier" and args:
         donnees = json.loads(Path(args[0]).read_text(encoding="utf-8"))
-        if "months" not in donnees:
-            donnees = {"months": [donnees]}
+        if "months" not in donnees and "campaigns" not in donnees:
+            donnees = {"campaigns": [donnees]} if "start" in donnees else {"months": [donnees]}
         ok = afficher_controle(donnees)
         print("OK" if ok else "À corriger")
         return 0 if ok else 1
@@ -109,6 +124,8 @@ def main(argv):
     if cmd == "resume":
         for m in donnees["months"]:
             print("%s  %s" % (m["id"], "publié" if m.get("status") == "published" else "en attente de validation"))
+        for c in donnees.get("campaigns", []):
+            print("campagne %s  %s" % (c["id"], "publiée" if c.get("status") == "published" else "en attente de validation"))
         return 0
     if cmd == "exporter":
         Path(args[0]).write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -134,17 +151,26 @@ def main(argv):
         ecrire_donnees(donnees, cle_)
         print("Mois %s enregistré (%s)." % (mois["id"], mois["status"]))
         return 0
+    if cmd == "ajouter-campagne":
+        camp = json.loads(Path(args[0]).read_text(encoding="utf-8"))
+        camp.setdefault("status", "draft")
+        if not afficher_controle({"campaigns": [camp]}):
+            return 1
+        donnees["campaigns"] = [c for c in donnees.get("campaigns", []) if c["id"] != camp["id"]] + [camp]
+        ecrire_donnees(donnees, cle_)
+        print("Campagne %s enregistrée (%s)." % (camp["id"], camp["status"]))
+        return 0
     if cmd == "publier":
         trouve = False
-        for m in donnees["months"]:
+        for m in donnees["months"] + donnees.get("campaigns", []):
             if m["id"] == args[0]:
                 m["status"] = "published"
                 trouve = True
         if not trouve:
-            print("Mois introuvable :", args[0])
+            print("Mois ou campagne introuvable :", args[0])
             return 1
         ecrire_donnees(donnees, cle_)
-        print("Mois %s publié." % args[0])
+        print("%s publié." % args[0])
         return 0
     if cmd == "retirer":
         avant = len(donnees["months"])

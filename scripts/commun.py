@@ -61,6 +61,8 @@ def lire_donnees(cle_=None):
 def ecrire_donnees(donnees, cle_=None):
     cle_ = cle_ or cle()
     donnees["months"] = sorted(donnees.get("months", []), key=lambda m: m["id"])
+    if "campaigns" in donnees:
+        donnees["campaigns"] = sorted(donnees["campaigns"], key=lambda c: c.get("start", ""))
     clair = json.dumps(donnees, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     enveloppe = {"v": 1, **chiffrer(cle_, clair)}
     FICHIER_DONNEES.parent.mkdir(parents=True, exist_ok=True)

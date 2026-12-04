@@ -37,6 +37,16 @@ Le jour même, Metricool ne synchronise parfois qu'une partie des chiffres pub (
 
 Les tableaux publicité par publicité (`ads.meta.ads`, `ads.tiktok.ads`) et les blocs complémentaires de la partie pub (`ads.extra` avec `tag`, `title`, `note`, `theme` à `meta` ou `tiktok` et un tableau `table`, ou `kind` à `planning` pour un planning) sont relevés dans les gestionnaires de publicités, puisque Metricool ne remonte pas le détail par publicité pour ce compte. `actualiser` les garde tels quels. Pendant un mois en cours, seuls les abonnés sont comparés au mois précédent et les courbes d'abonnés jour par jour partent du dernier relevé du mois précédent.
 
+## Page d'une campagne publicitaire
+
+Une campagne qui court sur plusieurs mois (la campagne de lancement démarrée le 25 novembre 2026, avec le test S1 du 25 novembre au 1er décembre) a sa propre page, choisie dans le menu du haut sous « Publicité » ou avec l'adresse `#pub-<id>`. Elle réunit toutes les phases sans coupure entre les mois. Les pages mensuelles gardent seulement les chiffres pub du mois (cartes et tableau des campagnes) avec un lien vers la page de la campagne, affiché dans chaque mois qui touche la période de la campagne.
+
+1. La campagne est décrite dans un fichier `campagne.json` (hors du dépôt) avec `id`, `status`, `title`, `short` (libellé du menu), `start`, `end` une fois terminée, `until` et `untilNote` tant qu'elle tourne, `periodLabel`, `linkNote` (texte du lien depuis les mois), puis `overview` (cartes `kpi` installations, dépensé, coût par installation et impressions avec leur `sub`, `note`, `blocks`), `ads.meta` et `ads.tiktok` (`sub`, `kpi`, `note`, `campaigns`, `ads`, `extra`) et `suite` (`title`, `sub`, `analysis`, `blocks`).
+2. Les blocs (`blocks`, `extra`) prennent `tag`, `title`, `note`, `theme`, un tableau `table` (`kind` à `annonces` ou `planning`), une frise `frise` ou des analyses `analysis`. Une ligne de tableau avec `bold` est une ligne de total, elle n'est jamais mise en avant comme meilleure valeur.
+3. `python3 scripts/donnees.py verifier campagne.json`, `python3 scripts/donnees.py ajouter-campagne campagne.json` puis `python3 scripts/build.py`. Une campagne en `draft` n'apparaît que dans l'aperçu, `donnees.py publier <id>` la rend visible.
+
+Chaque matin pendant la campagne, les chiffres des phases en cours sont relevés dans le Gestionnaire de publicités Meta et dans TikTok Ads Manager depuis le début de la campagne, puis reportés dans `campagne.json` (cartes, tableau par réseau et par système, frise, tableaux par vidéo) en plus de la page du mois.
+
 Pour un nouveau dépôt, `python3 scripts/donnees.py initialiser base.json` crée les données chiffrées à partir d'un fichier contenant l'auteur et l'historique des abonnés.
 
 Dépendance Python : `cryptography`.

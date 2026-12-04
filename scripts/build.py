@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """Construit les deux versions de la page à partir des données chiffrées.
 
-  index.html          le site vu par le client (mois validés uniquement)
-  apercu/index.html   la version d'aperçu (mois validés + mois en attente)
+  index.html          le site vu par le client (mois et campagnes validés uniquement)
+  apercu/index.html   la version d'aperçu (validés + en attente)
 
 Usage : FM_MOT_DE_PASSE=... python3 scripts/build.py
 """
@@ -39,8 +39,12 @@ def page(donnees, cle_, mode: str) -> str:
     mois = donnees.get("months", [])
     if mode != "apercu":
         mois = [m for m in mois if m.get("status") == "published"]
+    campagnes = donnees.get("campaigns", [])
+    if mode != "apercu":
+        campagnes = [c for c in campagnes if c.get("status") == "published"]
     contenu = dict(donnees)
     contenu["months"] = sorted(mois, key=lambda m: m["id"])
+    contenu["campaigns"] = sorted(campagnes, key=lambda c: c.get("start", ""))
     clair = json.dumps(contenu, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     charge = {"v": 1, "salt": site["salt"], "iter": int(site["iterations"]), **chiffrer(cle_, clair)}
     modele = (SRC / "template.html").read_text(encoding="utf-8")
@@ -68,6 +72,9 @@ def main():
     attente = [m["id"] for m in donnees["months"] if m.get("status") != "published"]
     print("index.html : %d mois publiés (%s)" % (len(publies), ", ".join(publies) or "aucun"))
     print("apercu/index.html : %d mois en attente (%s)" % (len(attente), ", ".join(attente) or "aucun"))
+    camps = donnees.get("campaigns", [])
+    if camps:
+        print("campagnes : %s" % ", ".join("%s (%s)" % (c["id"], "publiée" if c.get("status") == "published" else "en attente") for c in camps))
 
 
 if __name__ == "__main__":

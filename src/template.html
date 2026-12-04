@@ -168,6 +168,10 @@ main{padding:8px 0 40px}
 .split .pill{margin-top:4px}
 .note-title{font-weight:600;color:var(--rose-ink);font-size:15px;margin-bottom:8px}
 .note-text{font-size:14px;color:var(--ink-2)}
+.camp-link{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;border:1.5px solid var(--blush);margin-bottom:6px}
+.camp-link>div{flex:1 1 320px}
+.btn.camp-btn{width:auto;flex:none;padding:12px 20px;font-size:14.5px}
+.btn.camp-btn svg{width:14px;height:14px}
 .best .bp-title{font-weight:600;color:var(--ink);font-size:16px;margin-top:10px;line-height:1.35}
 .best .bp-meta{font-size:13px;color:var(--good-ink);font-weight:600;margin-top:6px}
 
@@ -336,7 +340,7 @@ footer .mascotte{width:clamp(120px,17vw,200px);height:auto;filter:drop-shadow(0 
 @media (max-width:640px){footer .wrap{grid-template-columns:1fr}footer .mascotte{display:none}}
 
 @media print{
-  .topbar,.mpills,#gate,footer .out,details.data{display:none!important}
+  .topbar,.mpills,#gate,footer .out,details.data,.camp-btn{display:none!important}
   body{background:#fff}
   .card,.net-banner{break-inside:avoid;box-shadow:none}
   .sec{break-before:auto}
@@ -370,17 +374,17 @@ footer .mascotte{width:clamp(120px,17vw,200px);height:auto;filter:drop-shadow(0 
     <div class="wrap">
       <a class="wordmark" href="#haut" aria-label="ForgeMe, haut de page" style="text-decoration:none">ForgeMe<i aria-hidden="true">.</i></a>
       <nav class="nav" id="nav" aria-label="Sections"></nav>
-      <div class="msel"><label class="sr" for="msel">Mois affiché</label><select id="msel"></select></div>
+      <div class="msel"><label class="sr" for="msel">Page affichée</label><select id="msel"></select></div>
     </div>
   </header>
   <section class="hero" id="haut">
     <div class="wrap">
       <div>
-        <div class="eyebrow">Rapport mensuel ForgeMe</div>
-        <h1>Performances<br>réseaux sociaux</h1>
+        <div class="eyebrow" id="hero-eyebrow">Rapport mensuel ForgeMe</div>
+        <h1 id="hero-title">Performances<br>réseaux sociaux</h1>
         <div class="period" id="period"></div>
         <div class="partial" id="partial" hidden></div>
-        <div class="mpills" id="mpills" role="group" aria-label="Choisir le mois"></div>
+        <div class="mpills" id="mpills" role="group" aria-label="Choisir la page"></div>
       </div>
       <img class="mascotte" data-img="champion" alt="La mascotte ForgeMe couronnée sur son podium">
     </div>
@@ -643,7 +647,7 @@ function tableCard(t,kind){
   var cols=t.columns.filter(function(c){return t.rows.some(function(r){return r[c]!=null;});});
   var isCamp=kind==="campagnes"||kind==="annonces"||kind==="planning";
   var max={};
-  cols.forEach(function(c){if(COLS[c]&&!COLS[c].txt&&!COLS[c].eng&&!COLS[c].nt&&["cpm","cpc","ctr","spend","costPerResult","costPerInstall","frequency","budget"].indexOf(c)<0){var mx=-Infinity;t.rows.forEach(function(r){if(r[c]!=null&&r[c]>mx)mx=r[c];});max[c]=mx;}});
+  cols.forEach(function(c){if(COLS[c]&&!COLS[c].txt&&!COLS[c].eng&&!COLS[c].nt&&["cpm","cpc","ctr","spend","costPerResult","costPerInstall","frequency","budget"].indexOf(c)<0){var mx=-Infinity;t.rows.forEach(function(r){if(!r.bold&&r[c]!=null&&r[c]>mx)mx=r[c];});max[c]=mx;}});
   var thead=h("tr",null,isCamp?h("th",{text:t.firstLabel||(kind==="annonces"?"Publicité":kind==="planning"?"Phase":"Campagne")}):[h("th",{text:"Date"}),h("th",{text:"Publication"})],
     cols.map(function(c){var spec=COLS[c]||{l:c};return h("th",{class:spec.txt?null:"num"},rich(spec.l));}));
   var body=t.rows.map(function(r){
@@ -653,8 +657,8 @@ function tableCard(t,kind){
       var spec=COLS[c]||{f:String};var v=r[c];
       if(spec.txt)return h("td",{text:v==null?"":String(v)});
       var txt=v==null?"—":c==="engagement"&&t.engagementUnit==="%"?pct(v,2):spec.f(v);
-      var unique=t.rows.filter(function(x){return x[c]===max[c];}).length===1;
-      var cls="num"+(spec.eng?" eng":"")+(max[c]!=null&&v===max[c]&&unique&&t.rows.length>1?" top":"");
+      var unique=t.rows.filter(function(x){return !x.bold&&x[c]===max[c];}).length===1;
+      var cls="num"+(spec.eng?" eng":"")+(!r.bold&&max[c]!=null&&v===max[c]&&unique&&t.rows.length>1?" top":"");
       return h("td",{class:cls,text:txt});
     }));
   });
@@ -1021,10 +1025,12 @@ function secInstagram(m,prevM){
   if(g.analysis){sec.appendChild(blockHead("Instagram","Analyses et recommandations"));sec.appendChild(analysis(g.analysis));}
   return sec;
 }
-function pubPlateforme(parent,m,prevM,key,nom){
+/* dedans : la plateforme a sa propre section (page de la campagne), ses blocs s'ajoutent directement à la section */
+function pubPlateforme(parent,m,prevM,key,nom,dedans){
   var a=m.ads[key];if(!a)return;
-  var sec=h("div",{class:"theme net-"+key});parent.appendChild(sec);
-  sec.appendChild(h("div",{class:"plat-head"},h("span",{class:"plat-name",text:nom}),h("span",{class:"plat-title"},rich(a.title||"Diffusion, résultats et coûts"))));
+  var sec=dedans?parent:h("div",{class:"theme net-"+key});
+  if(dedans)sec.appendChild(blockHead(nom,a.title||"Diffusion, résultats et coûts"));
+  else{parent.appendChild(sec);sec.appendChild(h("div",{class:"plat-head"},h("span",{class:"plat-name",text:nom}),h("span",{class:"plat-title"},rich(a.title||"Diffusion, résultats et coûts"))));}
   var chiffres=0;
   var rangs=[["impressions","reach","frequency","spend"],
    ["results","costPerResult","installs","costPerInstall","conversions","clicks","linkClicks"],
@@ -1036,7 +1042,7 @@ function pubPlateforme(parent,m,prevM,key,nom){
     if(i+1<rangs.length&&rangs[i+1].length===1){rangs[i]=rangs[i].concat(rangs.splice(i+1,1)[0]);}
     else if(i>0&&rangs[i-1].length<=2){rangs[i-1]=rangs[i-1].concat(rangs.splice(i,1)[0]);i--;}
   }
-  rangs.forEach(function(t){sec.appendChild(rowGrid(t,chiffres?"margin-top:14px":null));chiffres++;});
+  rangs.forEach(function(t){sec.appendChild(rowGrid(t,chiffres?"margin-top:14px":dedans?"margin-top:0":null));chiffres++;});
   if(a.note)sec.appendChild(h("div",{style:chiffres?"margin-top:14px":null},noteCard(null,a.note)));
   if(a.campaigns&&a.campaigns.rows&&a.campaigns.rows.length){
     var tc=tableCard(a.campaigns,"campagnes");
@@ -1046,23 +1052,75 @@ function pubPlateforme(parent,m,prevM,key,nom){
   }
   if(a.ads&&a.ads.rows&&a.ads.rows.length){sec.appendChild(blockHead(nom,"Les publicités"));sec.appendChild(tableCard(a.ads,"annonces"));}
 }
-function secPub(m,prevM){
-  var a=m.ads;if(!a)return null;
-  var noms=[a.meta?"Meta Ads":null,a.tiktok?"TikTok Ads":null].filter(Boolean).join(" et ");
-  var sec=h("section",{class:"sec sec-pub",id:"publicite"},banner(m,"Publicité",a.sub||noms));
-  pubPlateforme(sec,m,prevM,"meta","Meta Ads");
-  pubPlateforme(sec,m,prevM,"tiktok","TikTok Ads");
-  /* blocs complémentaires : détail d'un test, répartition par plateforme, planning des semaines à venir */
-  (a.extra||[]).forEach(function(b){
+/* Blocs complémentaires (détail d'un test, répartition par plateforme, planning, analyses), dans un mois ou sur la page d'une campagne */
+function blocs(sec,list,tagDefaut){
+  (list||[]).forEach(function(b){
     var box=b.theme?h("div",{class:"theme net-"+b.theme}):sec;if(box!==sec)sec.appendChild(box);
-    if(b.title)box.appendChild(blockHead(b.tag||"Publicité",b.title));
+    if(b.title)box.appendChild(blockHead(b.tag||tagDefaut||"Publicité",b.title));
     if(b.note)box.appendChild(h("div",{style:b.title?null:"margin-top:14px"},noteCard(null,b.note)));
     var tc=b.table?tableCard(b.table,b.kind||"annonces"):null;
     if(tc){if(b.note||!b.title)tc.style.marginTop="14px";box.appendChild(tc);}
     var fr=b.frise?friseCard(b.frise):null;
     if(fr){if(b.note||!b.title)fr.style.marginTop="14px";box.appendChild(fr);}
+    var an=b.analysis?analysis(b.analysis):null;
+    if(an){if(b.note||!b.title)an.style.marginTop="14px";box.appendChild(an);}
   });
+}
+function secPub(m,prevM){
+  var a=m.ads;if(!a)return null;
+  var noms=[a.meta?"Meta Ads":null,a.tiktok?"TikTok Ads":null].filter(Boolean).join(" et ");
+  var sec=h("section",{class:"sec sec-pub",id:"publicite"},banner(m,"Publicité",a.sub||noms));
+  /* une campagne qui touche ce mois a sa propre page, pour ne pas couper son analyse entre deux mois */
+  var cp=campDuMois(m);if(cp)sec.appendChild(campLien(cp));
+  pubPlateforme(sec,m,prevM,"meta","Meta Ads");
+  pubPlateforme(sec,m,prevM,"tiktok","TikTok Ads");
+  blocs(sec,a.extra,"Publicité");
   if(a.analysis){sec.appendChild(blockHead("Publicité","Analyses et recommandations"));sec.appendChild(analysis(a.analysis));}
+  return sec;
+}
+
+/* ================= Campagne publicitaire, sur une page à part et toutes phases réunies ================= */
+var CAMPS=[];
+var CAMP_SECTIONS=[["campagne","Vue d'ensemble"],["meta","Meta Ads"],["tiktok","TikTok Ads"],["suite","Bilan et suite"],["lexique","Lexique"]];
+function campById(id){for(var i=0;i<CAMPS.length;i++)if(CAMPS[i].id===id)return CAMPS[i];return null;}
+function campRoute(c){return "pub-"+c.id;}
+function campDeRoute(id){return id&&id.indexOf("pub-")===0?campById(id.slice(4)):null;}
+function campDuMois(m){
+  var debut=m.id+"-01",fin=m.id+"-"+joursMois(m.id);
+  for(var i=0;i<CAMPS.length;i++){var c=CAMPS[i];if(c.start&&c.start<=fin&&(!c.end||c.end>=debut))return c;}
+  return null;
+}
+function campLien(c){
+  var b=h("button",{type:"button",class:"btn camp-btn",onclick:function(){choose(campRoute(c));window.scrollTo(0,0);}},"Voir la campagne pub",icon("fleche"));
+  return h("div",{class:"card camp-link"},h("div",null,h("div",{class:"note-title",text:"Toute la campagne sur une seule page"}),
+    h("p",{class:"note-text"},rich(c.linkNote||"L'analyse complète de la campagne, toutes phases réunies, est sur sa propre page."))),b);
+}
+function campBanner(c,title,sub){return h("div",{class:"net-banner on-rose"},h("div",{class:"eyebrow",text:c.title}),h("h2",{text:title}),sub?h("div",{class:"sub",text:sub}):null);}
+function secCampVue(c){
+  var o=c.overview||{};
+  var sec=h("section",{class:"sec",id:"campagne"},h("h2",{class:"sec-title",text:"Vue d'ensemble de la campagne"}));
+  var cards=[];
+  [["installs",1],["spend"],["costPerInstall"],["impressions"]].forEach(function(x){
+    var kd=norm(get(o,["kpi",x[0]]));if(!kd||kd.v==null)return;
+    cards.push(kpiCard(CAT.meta[x[0]],{v:kd.v,d:kd.d,sub:kd.sub||null},{hl:!!x[1]}));
+  });
+  if(cards.length)sec.appendChild(grid(cards));
+  if(o.note)sec.appendChild(h("div",{style:"margin-top:14px"},noteCard(null,o.note)));
+  blocs(sec,o.blocks,"Campagne");
+  return sec;
+}
+function secCampPlat(c,key,nom){
+  var a=c.ads&&c.ads[key];if(!a)return null;
+  var sec=h("section",{class:"sec theme net-"+key,id:key},campBanner(c,nom,a.sub));
+  pubPlateforme(sec,c,null,key,nom,true);
+  blocs(sec,a.extra,nom);
+  return sec;
+}
+function secCampSuite(c){
+  var s2=c.suite;if(!s2)return null;
+  var sec=h("section",{class:"sec sec-pub",id:"suite"},campBanner(c,s2.title||"Bilan et suite",s2.sub));
+  if(s2.analysis){sec.appendChild(blockHead("Campagne","Analyses et recommandations"));sec.appendChild(analysis(s2.analysis));}
+  blocs(sec,s2.blocks,"Planning");
   return sec;
 }
 function secBilan(m){
@@ -1099,10 +1157,32 @@ function secLexique(){
 /* ================= Navigation et rendu ================= */
 var SECTIONS=[["vue-ensemble","Vue d'ensemble"],["facebook","Facebook"],["instagram","Instagram"],["publicite","Publicité"],["bilan","Bilan"],["lexique","Lexique"]];
 var observer=null;
+function setHero(surtitre,titre){
+  $("#hero-eyebrow").textContent=surtitre;
+  var t=$("#hero-title"),i=titre.indexOf(" ");t.textContent="";
+  if(i<0){t.textContent=titre;return;}
+  t.appendChild(document.createTextNode(titre.slice(0,i)));t.appendChild(document.createElement("br"));t.appendChild(document.createTextNode(titre.slice(i+1)));
+}
+/* Sélecteurs de page (mois ou campagne) */
+function marquerChoix(val){
+  Array.prototype.forEach.call($("#mpills").children,function(b){b.setAttribute("aria-pressed",b.dataset.id===val?"true":"false");});
+  $("#msel").value=val;
+}
+function navSections(list){
+  var nav=$("#nav");nav.textContent="";
+  list.forEach(function(sx){if(document.getElementById(sx[0]))nav.appendChild(h("a",{href:"#"+sx[0],"data-sec":sx[0],text:sx[1]}));});
+  if(observer)observer.disconnect();
+  if("IntersectionObserver" in window){
+    observer=new IntersectionObserver(function(entries){entries.forEach(function(en){if(en.isIntersecting){
+      Array.prototype.forEach.call(nav.children,function(a){a.setAttribute("aria-current",a.dataset.sec===en.target.id?"true":"false");});}});},{rootMargin:"-45% 0px -50% 0px"});
+    list.forEach(function(sx){var el=document.getElementById(sx[0]);if(el)observer.observe(el);});
+  }
+}
 function render(id){
   var m=MONTHS[idx(id)]||MONTHS[MONTHS.length-1];CUR=m;
   var prevM=prevOf(m);
   var p=ym(m.id);
+  setHero("Rapport mensuel ForgeMe","Performances réseaux sociaux");
   var fin=m.until?+m.until.split("-")[2]:joursMois(m.id);
   $("#period").textContent="Du 1er au "+fin+" "+nomMois(m.id)+" "+p.y;
   var part=$("#partial");
@@ -1112,28 +1192,36 @@ function render(id){
   [secVueEnsemble(m,prevM),secFacebook(m,prevM),secInstagram(m,prevM),secPub(m,prevM),secBilan(m),secLexique()].forEach(function(x){if(x)wrap.appendChild(x);});
   main.appendChild(wrap);
   drawCharts(true);
-  /* Sélecteurs de mois */
-  Array.prototype.forEach.call($("#mpills").children,function(b){b.setAttribute("aria-pressed",b.dataset.id===m.id?"true":"false");});
-  $("#msel").value=m.id;
-  /* Navigation */
-  var nav=$("#nav");nav.textContent="";
-  SECTIONS.forEach(function(sx){if(document.getElementById(sx[0]))nav.appendChild(h("a",{href:"#"+sx[0],"data-sec":sx[0],text:sx[1]}));});
-  if(observer)observer.disconnect();
-  if("IntersectionObserver" in window){
-    observer=new IntersectionObserver(function(entries){entries.forEach(function(en){if(en.isIntersecting){
-      Array.prototype.forEach.call(nav.children,function(a){a.setAttribute("aria-current",a.dataset.sec===en.target.id?"true":"false");});}});},{rootMargin:"-45% 0px -50% 0px"});
-    SECTIONS.forEach(function(sx){var el=document.getElementById(sx[0]);if(el)observer.observe(el);});
-  }
+  marquerChoix(m.id);
+  navSections(SECTIONS);
   var title="ForgeMe - Statistiques "+nomMois(m.id)+" "+p.y;document.title=title;
 }
+function renderCamp(c){
+  CUR=null;
+  setHero("Campagne publicitaire ForgeMe",c.title);
+  $("#period").textContent=c.periodLabel||"Depuis le "+dateLongue(c.start);
+  var part=$("#partial");
+  if(c.until){part.textContent=c.untilNote||"Campagne en cours, chiffres au "+dateCourte(c.until);part.hidden=false;}else{part.hidden=true;}
+  var main=$("#main");main.textContent="";hideTip();CHARTS=[];
+  var wrap=h("div",{class:"wrap"});
+  [secCampVue(c),secCampPlat(c,"meta","Meta Ads"),secCampPlat(c,"tiktok","TikTok Ads"),secCampSuite(c),secLexique()].forEach(function(x){if(x)wrap.appendChild(x);});
+  main.appendChild(wrap);
+  drawCharts(true);
+  marquerChoix(campRoute(c));
+  navSections(CAMP_SECTIONS);
+  document.title="ForgeMe - "+c.title;
+}
 function choose(id,push){
-  render(id);
-  try{history.replaceState(null,"","#"+id);}catch(e){}
+  var c=campDeRoute(id);
+  if(c)renderCamp(c);else render(id);
+  try{history.replaceState(null,"","#"+(c?campRoute(c):CUR?CUR.id:id));}catch(e){}
 }
 function start(data){
   D=data;MONTHS=(data.months||[]).slice().sort(function(a,b){return a.id<b.id?-1:1;});
-  if(!MONTHS.length){$("#main").textContent="Aucune donnée pour le moment.";}
+  CAMPS=(data.campaigns||[]).slice().sort(function(a,b){return a.start<b.start?-1:1;});
+  if(!MONTHS.length&&!CAMPS.length){$("#main").textContent="Aucune donnée pour le moment.";}
   var pills=$("#mpills"),sel=$("#msel");
+  var grpM=CAMPS.length?h("optgroup",{label:"Rapports mensuels"}):sel;if(grpM!==sel)sel.appendChild(grpM);
   MONTHS.forEach(function(m,i){
     var draft=m.status!=="published";
     if(i>=MONTHS.length-6){
@@ -1141,8 +1229,18 @@ function start(data){
       if(draft)b.appendChild(h("span",{class:"draft-dot",title:"En attente de validation"}));
       pills.appendChild(b);
     }
-    sel.appendChild(h("option",{value:m.id,text:libMois(m.id)+(draft?" - aperçu":"")}));
+    grpM.appendChild(h("option",{value:m.id,text:libMois(m.id)+(draft?" - aperçu":"")}));
   });
+  if(CAMPS.length){
+    var grpC=h("optgroup",{label:"Publicité"});sel.appendChild(grpC);
+    CAMPS.forEach(function(c){
+      var draft=c.status!=="published",lib=c.short||c.title;
+      var b=h("button",{type:"button","data-id":campRoute(c),"aria-pressed":"false",onclick:function(){choose(campRoute(c));}},lib);
+      if(draft)b.appendChild(h("span",{class:"draft-dot",title:"En attente de validation"}));
+      pills.appendChild(b);
+      grpC.appendChild(h("option",{value:campRoute(c),text:lib+(draft?" - aperçu":"")}));
+    });
+  }
   sel.addEventListener("change",function(){choose(sel.value);});
   var a=D.author||{};var ct=$("#contact");
   if(a.phone)ct.appendChild(h("a",{href:"tel:"+a.phone.replace(/[^0-9+]/g,""),text:"Téléphone : "+a.phone}));
@@ -1151,7 +1249,7 @@ function start(data){
   if(MODE==="apercu")$("#preview-bar").hidden=false;
   $("#gate").hidden=true;$("#app").hidden=false;
   var want=(location.hash||"").replace("#","");
-  choose(idx(want)>=0?want:MONTHS.length?MONTHS[MONTHS.length-1].id:null);
+  choose(idx(want)>=0||campDeRoute(want)?want:MONTHS.length?MONTHS[MONTHS.length-1].id:CAMPS.length?campRoute(CAMPS[0]):null);
   window.scrollTo(0,0);
 }
 $("#logout").addEventListener("click",function(){try{localStorage.removeItem(KEYNAME);}catch(e){}location.reload();});
