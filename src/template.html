@@ -618,7 +618,8 @@ var COLS={
   views6s:{l:"Vues 6 s",f:entier},objective:{l:"Objectif",txt:1},resultLabel:{l:"Type de résultat",txt:1},
   budget:{l:"Budget",f:euroCourt},periode:{l:"Période",txt:1},statut:{l:"Statut",txt:1},
   metaAndroid:{l:"Meta Android",f:euroCourt,nt:1},metaIos:{l:"Meta iOS",f:euroCourt,nt:1},tiktokAndroid:{l:"TikTok Android",f:euroCourt,nt:1},
-  tiktokIos:{l:"TikTok iOS",f:euroCourt,nt:1},total:{l:"Total",f:euroCourt,nt:1},videos:{l:"Vidéos",txt:1}
+  tiktokIos:{l:"TikTok iOS",f:euroCourt,nt:1},total:{l:"Total",f:euroCourt,nt:1},videos:{l:"Vidéos",txt:1},
+  actionMeta:{l:"Meta",txt:1},actionTiktok:{l:"TikTok",txt:1}
 };
 function compactOrInt(v){return compact(v);}
 var ETATS={fait:"terminé",encours:"en cours",propose:"proposé",ajuster:"à ajuster"};
@@ -1081,7 +1082,7 @@ function secPub(m,prevM){
 
 /* ================= Campagne publicitaire, sur une page à part et toutes phases réunies ================= */
 var CAMPS=[];
-var CAMP_SECTIONS=[["campagne","Vue d'ensemble"],["meta","Meta Ads"],["tiktok","TikTok Ads"],["suite","Bilan et suite"],["lexique","Lexique"]];
+var CAMP_SECTIONS=[["planning","Planning de départ"],["campagne","Vue d'ensemble"],["meta","Meta Ads"],["tiktok","TikTok Ads"],["suite","Bilan et suite"],["lexique","Lexique"]];
 function campById(id){for(var i=0;i<CAMPS.length;i++)if(CAMPS[i].id===id)return CAMPS[i];return null;}
 function campRoute(c){return "pub-"+c.id;}
 function campDeRoute(id){return id&&id.indexOf("pub-")===0?campById(id.slice(4)):null;}
@@ -1096,6 +1097,14 @@ function campLien(c){
     h("p",{class:"note-text"},rich(c.linkNote||"L'analyse complète de la campagne, toutes phases réunies, est sur sa propre page."))),b);
 }
 function campBanner(c,title,sub){return h("div",{class:"net-banner on-rose"},h("div",{class:"eyebrow",text:c.title}),h("h2",{text:title}),sub?h("div",{class:"sub",text:sub}):null);}
+/* Planning prévu au départ, en tête de la page de la campagne */
+function secCampPlan(c){
+  var pl=c.plan;if(!pl)return null;
+  var sec=h("section",{class:"sec",id:"planning"},h("h2",{class:"sec-title",text:pl.title||"Le planning prévu au départ"}));
+  if(pl.note)sec.appendChild(noteCard(null,pl.note));
+  blocs(sec,pl.blocks,"Planning");
+  return sec;
+}
 function secCampVue(c){
   var o=c.overview||{};
   var sec=h("section",{class:"sec",id:"campagne"},h("h2",{class:"sec-title",text:"Vue d'ensemble de la campagne"}));
@@ -1204,7 +1213,7 @@ function renderCamp(c){
   if(c.until){part.textContent=c.untilNote||"Campagne en cours, chiffres au "+dateCourte(c.until);part.hidden=false;}else{part.hidden=true;}
   var main=$("#main");main.textContent="";hideTip();CHARTS=[];
   var wrap=h("div",{class:"wrap"});
-  [secCampVue(c),secCampPlat(c,"meta","Meta Ads"),secCampPlat(c,"tiktok","TikTok Ads"),secCampSuite(c),secLexique()].forEach(function(x){if(x)wrap.appendChild(x);});
+  [secCampPlan(c),secCampVue(c),secCampPlat(c,"meta","Meta Ads"),secCampPlat(c,"tiktok","TikTok Ads"),secCampSuite(c),secLexique()].forEach(function(x){if(x)wrap.appendChild(x);});
   main.appendChild(wrap);
   drawCharts(true);
   marquerChoix(campRoute(c));
