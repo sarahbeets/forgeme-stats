@@ -288,7 +288,7 @@ def pourcentages(lignes, renommer=None, exclure=("Autres",)):
 
 
 def top_lignes(items, lignes_max=6, noms_max=4, autres="autres"):
-    """Regroupe les ex aequo sur une ligne (« Portugal · Italie · Espagne ») comme dans les rapports."""
+    """Regroupe les ex aequo sur une ligne (« Portugal - Italie - Espagne ») comme dans les rapports."""
     rows, i = [], 0
     while i < len(items) and len(rows) < lignes_max:
         j = i
@@ -297,7 +297,7 @@ def top_lignes(items, lignes_max=6, noms_max=4, autres="autres"):
         noms = [n for n, _ in items[i:j + 1]]
         if len(noms) > noms_max and len(rows) >= 5:
             break  # longue traîne d'ex aequo : on s'arrête là plutôt que d'afficher une ligne fourre-tout
-        lib = " · ".join(noms) if len(noms) <= noms_max else "%s et %d %s" % (" · ".join(noms[:3]), len(noms) - 3, autres)
+        lib = " - ".join(noms) if len(noms) <= noms_max else "%s et %d %s" % (" - ".join(noms[:3]), len(noms) - 3, autres)
         rows.append([lib, items[i][1]])
         i = j + 1
     return rows

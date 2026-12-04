@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#E31E50">
-<title>ForgeMe · Statistiques réseaux sociaux</title>
+<title>ForgeMe - Statistiques réseaux sociaux</title>
 <link rel="icon" type="image/png" id="favicon" href="data:,">
 <style>
 __POLICES__
@@ -346,7 +346,7 @@ footer .mascotte{width:clamp(120px,17vw,200px);height:auto;filter:drop-shadow(0 
 </section>
 
 <div id="app" hidden>
-  <div class="preview-bar" id="preview-bar" hidden><strong>Version d'aperçu</strong> · les mois marqués d'un point jaune attendent ta validation avant d'être visibles par le client.</div>
+  <div class="preview-bar" id="preview-bar" hidden><strong>Version d'aperçu</strong> - les mois marqués d'un point jaune attendent ta validation avant d'être visibles par le client.</div>
   <header class="topbar">
     <div class="wrap">
       <a class="wordmark" href="#haut" aria-label="ForgeMe, haut de page" style="text-decoration:none">ForgeMe<i aria-hidden="true">.</i></a>
@@ -532,7 +532,7 @@ function autoPill(spec,cur,prev){
   var r=cur/prev;
   if(r>=2&&!spec.abs)t="×"+dec(r,1);
   else{var p=(r-1)*100;t=Math.abs(p)<0.005?"stable":signe(p,function(x){return dec(x,2).replace(/,00$/,"");})+NBSP+"%";}
-  if(spec.abs){var diff=Math.round(cur-prev);t=diff===0?"stable":signe(diff,entier)+" · "+t;}
+  if(spec.abs){var diff=Math.round(cur-prev);t=diff===0?"stable":signe(diff,entier)+" - "+t;}
   var dir=(cur>prev?1:cur<prev?-1:0)*pol;
   return {t:t,c:pol===0||dir===0?"neutral":dir>0?"good":"bad"};
 }
@@ -864,8 +864,8 @@ function secVueEnsemble(m,prevM){
     var net=n[0];if(!m[net])return;
     var kd=kpiData(m,net,null,"followers",CAT[net].followers,prevM);if(!kd)return;
     var ov=m.overview&&m.overview[net]||{};
-    var pill=ov.pill||(kd.pill?{t:kd.pill.t.split(" · ").pop(),c:kd.pill.c}:null);
-    var c=h("div",{class:"card kpi ov theme net-"+net},h("div",{class:"kpi-label"},ndot(net),n[1]+" · abonnés"),h("div",{class:"kpi-value",text:entier(kd.v)}),
+    var pill=ov.pill||(kd.pill?{t:kd.pill.t.split(" - ").pop(),c:kd.pill.c}:null);
+    var c=h("div",{class:"card kpi ov theme net-"+net},h("div",{class:"kpi-label"},ndot(net),n[1]+" - abonnés"),h("div",{class:"kpi-value",text:entier(kd.v)}),
       pill?h("div",{class:"kpi-foot"},pillEl(pill)):null,ov.note?h("div",{class:"kpi-sub"},rich(ov.note)):null);
     cards.push(c);
   });
@@ -873,12 +873,12 @@ function secVueEnsemble(m,prevM){
     var a=kv(m.ads.meta,"spend")||0,b=kv(m.ads.tiktok,"spend")||0;
     var ov=m.overview&&m.overview.ads||{};var pill=ov.pill;
     if(!pill&&prevM&&prevM.ads&&m.autoPills!==false&&!m.until){var pa=(kv(prevM.ads.meta,"spend")||0)+(kv(prevM.ads.tiktok,"spend")||0);pill=autoPill({pol:0},a+b,pa);}
-    cards.push(h("div",{class:"card kpi ov ov-pub"},h("div",{class:"kpi-label"},ndot("pub"),"Publicité · dépensé"),h("div",{class:"kpi-value",text:euro(a+b)}),
+    cards.push(h("div",{class:"card kpi ov ov-pub"},h("div",{class:"kpi-label"},ndot("pub"),"Publicité - dépensé"),h("div",{class:"kpi-value",text:euro(a+b)}),
       pill?h("div",{class:"kpi-foot"},pillEl(pill)):null,ov.note?h("div",{class:"kpi-sub"},rich(ov.note)):null));
     var ia=kv(m.ads.meta,"installs"),ib=kv(m.ads.tiktok,"installs");
     if(ia!=null||ib!=null){
       var ovi=m.overview&&m.overview.installs||{};
-      cards.push(h("div",{class:"card kpi ov ov-pub"},h("div",{class:"kpi-label"},ndot("pub"),"Publicité · installations de l'app"),h("div",{class:"kpi-value accent",text:entier((ia||0)+(ib||0))}),
+      cards.push(h("div",{class:"card kpi ov ov-pub"},h("div",{class:"kpi-label"},ndot("pub"),"Publicité - installations de l'app"),h("div",{class:"kpi-value accent",text:entier((ia||0)+(ib||0))}),
         ovi.pill?h("div",{class:"kpi-foot"},pillEl(ovi.pill)):null,ovi.note?h("div",{class:"kpi-sub"},rich(ovi.note)):null));
     }
   }
@@ -914,8 +914,8 @@ function secVueEnsemble(m,prevM){
   if(sm.children.length)sec.appendChild(h("div",{class:"block"},h("div",{class:"block-head"},h("span",{class:"tag",text:"Communautés"}),
     h("h3",{text:daily?"Les abonnés jour par jour en "+nomMois(m.id):"Évolution des abonnés, fin de mois"})),sm));
   var trends=[
-    trendCard(m,"Facebook · vues* de contenu",function(x){return kv(x.facebook,"views");},compact,function(v){return entier(v)+" vues";},"facebook"),
-    trendCard(m,"Instagram · vues*",function(x){return kv(x.instagram,"views");},compact,function(v){return entier(v)+" vues";},"instagram"),
+    trendCard(m,"Facebook - vues* de contenu",function(x){return kv(x.facebook,"views");},compact,function(v){return entier(v)+" vues";},"facebook"),
+    trendCard(m,"Instagram - vues*",function(x){return kv(x.instagram,"views");},compact,function(v){return entier(v)+" vues";},"instagram"),
     budgetCard(m)
   ].filter(Boolean);
   if(trends.length)sec.appendChild(h("div",{class:"block"},h("div",{class:"block-head"},h("span",{class:"tag",text:"Tendances"}),h("h3",{text:"Visibilité et budget, mois par mois"})),h("div",{class:"grid g2"},trends)));
@@ -938,7 +938,7 @@ function secFacebook(m,prevM){
   var top=tiles(m,"facebook",null,["engagement","interactions"],prevM,{hl:"engagement"});
   var small=tiles(m,"facebook",null,["clicks","reactions","shares","comments"],prevM);
   if(f.bestPost){var bp=f.bestPost;small.push(h("div",{class:"card best"},h("div",{class:"kpi-label",text:"Meilleur post"}),
-    h("div",{class:"bp-title",text:bp.title+(bp.date?" · "+dateCourte(bp.date):"")}),bp.text?h("div",{class:"bp-meta",text:bp.text}):null));}
+    h("div",{class:"bp-title",text:bp.title+(bp.date?" - "+dateCourte(bp.date):"")}),bp.text?h("div",{class:"bp-meta",text:bp.text}):null));}
   if(top.length||small.length){
     sec.appendChild(blockHead("Facebook","Engagement et interactions"));
     if(top.length)sec.appendChild(h("div",{class:"grid g2"},top));
@@ -1040,7 +1040,7 @@ var LEXIQUE=[
   ["Vues*","Nombre de fois où un contenu a été regardé, vues venant de la publicité comprises."],
   ["Interactions*","Toutes les actions sur un contenu comme les j'aime, les commentaires, les partages ou les clics."],
   ["Engagement*","Part des personnes touchées qui ont réagi. Il mesure la qualité d'un contenu plus que son volume."],
-  ["Reel* · Story*","Un reel est une vidéo courte qui reste sur le profil, une story un contenu visible 24 heures."],
+  ["Reel* et Story*","Un reel est une vidéo courte qui reste sur le profil, une story un contenu visible 24 heures."],
   ["Répétition*","Nombre moyen de fois où une même personne a vu la publicité sur la période."],
   ["ThruPlays*","Lectures d'une vidéo publicitaire jusqu'au bout ou pendant au moins 15 secondes."],
   ["CPM*","Coût pour 1 000 affichages d'une publicité."],
@@ -1082,7 +1082,7 @@ function render(id){
       Array.prototype.forEach.call(nav.children,function(a){a.setAttribute("aria-current",a.dataset.sec===en.target.id?"true":"false");});}});},{rootMargin:"-45% 0px -50% 0px"});
     SECTIONS.forEach(function(sx){var el=document.getElementById(sx[0]);if(el)observer.observe(el);});
   }
-  var title="ForgeMe · Statistiques "+nomMois(m.id)+" "+p.y;document.title=title;
+  var title="ForgeMe - Statistiques "+nomMois(m.id)+" "+p.y;document.title=title;
 }
 function choose(id,push){
   render(id);
@@ -1099,7 +1099,7 @@ function start(data){
       if(draft)b.appendChild(h("span",{class:"draft-dot",title:"En attente de validation"}));
       pills.appendChild(b);
     }
-    sel.appendChild(h("option",{value:m.id,text:libMois(m.id)+(draft?" · aperçu":"")}));
+    sel.appendChild(h("option",{value:m.id,text:libMois(m.id)+(draft?" - aperçu":"")}));
   });
   sel.addEventListener("change",function(){choose(sel.value);});
   var a=D.author||{};var ct=$("#contact");
