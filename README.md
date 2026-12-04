@@ -35,6 +35,8 @@ Sans date `--jusqu-au` (ou avec le dernier jour du mois), la mention « mois en 
 
 Le jour même, Metricool ne synchronise parfois qu'une partie des chiffres pub (le 25 novembre 2026, 238 impressions Meta pour 726 personnes touchées). `actualiser` affiche alors une alerte et les chiffres du jour sont relevés dans le Gestionnaire de publicités Meta et dans TikTok Ads Manager. Il signale aussi un écart entre la dépense Meta du compte et la somme des campagnes, plus de clics sur le lien que de clics, ou une portée du compte plus grande que la somme des portées des campagnes, qu'il écarte alors de la page avec la répétition. Les noms de campagne affichés retirent « BROUILLON » et le montant en fin de nom, ou reprennent le nom choisi dans `noms_campagnes` (`config.json`).
 
+Les tableaux publicité par publicité (`ads.meta.ads`, `ads.tiktok.ads`) et les blocs complémentaires de la partie pub (`ads.extra` avec `tag`, `title`, `note`, `theme` à `meta` ou `tiktok` et un tableau `table`, ou `kind` à `planning` pour un planning) sont relevés dans les gestionnaires de publicités, puisque Metricool ne remonte pas le détail par publicité pour ce compte. `actualiser` les garde tels quels. Pendant un mois en cours, seuls les abonnés sont comparés au mois précédent et les courbes d'abonnés jour par jour partent du dernier relevé du mois précédent.
+
 Pour un nouveau dépôt, `python3 scripts/donnees.py initialiser base.json` crée les données chiffrées à partir d'un fichier contenant l'auteur et l'historique des abonnés.
 
 Dépendance Python : `cryptography`.

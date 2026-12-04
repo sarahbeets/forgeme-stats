@@ -395,6 +395,31 @@ def blocs_complementaires(dossier: Path, mois_obj):
     return mois_obj
 
 
+def raccorder_mois_precedent(sortie):
+    """Fait partir les courbes d'abonnés jour par jour du dernier relevé du mois précédent et calcule le solde
+    Instagram depuis ce relevé quand Instagram ne donne pas les abonnés gagnés et perdus (moins de 100 abonnés).
+    Ne fait rien sans FM_MOT_DE_PASSE ou sans mois précédent."""
+    import os
+    if not os.environ.get("FM_MOT_DE_PASSE"):
+        return
+    from commun import lire_donnees
+    precedents = sorted((m for m in lire_donnees()["months"] if m["id"] < sortie["id"]), key=lambda m: m["id"])
+    if not precedents:
+        return
+    prec = precedents[-1]
+    for res in ("facebook", "instagram"):
+        cur, old = sortie.get(res) or {}, prec.get(res) or {}
+        jours, avant = cur.get("daily"), old.get("daily")
+        if not jours or not avant or avant[-1][1] is None:
+            continue
+        dernier = list(avant[-1])
+        if dernier[0] < jours[0][0]:
+            cur["daily"] = [dernier] + jours
+        k = cur.get("kpi") or {}
+        if res == "instagram" and "followersGained" not in k and k.get("followers") is not None:
+            k["netFollowers"] = entier(k["followers"] - dernier[1])
+
+
 def preparer(mois, dossier: Path, jusqua=None):
     conf = config()["metricool"]["requetes"]
     sortie = {"id": mois, "status": "draft", "autoPills": True,
@@ -585,6 +610,7 @@ def preparer(mois, dossier: Path, jusqua=None):
             simplifier_resultats(sortie["ads"]["tiktok"], objectif_app(ct, 1))
             installations_tiktok(sortie["ads"]["tiktok"], objectif_app(ct, 1))
 
+    raccorder_mois_precedent(sortie)
     blocs_complementaires(dossier, sortie)
     sortie["takeaways"] = {"wins": [A_REDIGER], "priorities": [A_REDIGER]}
     return sortie

@@ -173,6 +173,7 @@ main{padding:8px 0 40px}
 
 /* ----- Tableaux ----- */
 .tcard{padding:8px 0 4px}
+.tcard tr.tot td{font-weight:700}
 .twrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
 th,td{padding:13px 16px;text-align:left;vertical-align:top}
@@ -431,6 +432,7 @@ function compact(v){var a=Math.abs(v);
   if(a>=1e4)return dec(v/1e3,2)+"K";
   return entier(v);}
 function euro(v){return dec(v,2)+NBSP+"€";}
+function euroCourt(v){return (Math.round(v*100)%100===0?dec(v,0):dec(v,2))+NBSP+"€";}
 function pct(v,d){return dec(v,d==null?2:d)+NBSP+"%";}
 function dateCourte(iso){var p=iso.split("-");var j=+p[2];return (j===1?"1er":j)+" "+MOIS_C[+p[1]-1];}
 function signe(v,f){return (v>0?"+":v<0?"−":"")+f(Math.abs(v));}
@@ -537,7 +539,8 @@ function autoPill(spec,cur,prev){
 function kpiData(m,net,sub,key,spec,prevM){
   var o=norm(get(secObj(m,net,sub),["kpi",key]));if(!o||o.v==null)return null;
   var out={v:o.v,d:o.d,pill:o.pill||null,sub:o.sub||null,subTone:o.subTone||null};
-  if(m.autoPills!==false){
+  /* mois en cours : seuls les abonnés se comparent au mois précédent, les cumuls de quelques jours ne se comparent pas à un mois entier */
+  if(m.autoPills!==false&&(!m.until||key==="followers")){
     var pv=null,pid=null;
     if(key==="followers"&&!sub){pid=moisPrecedent(m.id);pv=followersAt(net,pid);}
     else if(prevM){var po=norm(get(secObj(prevM,net,sub),["kpi",key]));if(po&&po.v!=null){pv=po.v;pid=prevM.id;}}
@@ -590,21 +593,23 @@ var COLS={
   results:{l:"Résultats",f:entier},costPerResult:{l:"Coût par résultat",f:euro},installs:{l:"Installations",f:entier},costPerInstall:{l:"Coût par installation",f:euro},
   frequency:{l:"Répétition*",f:function(v){return dec(v,2);}},videoViews:{l:"Lectures",f:compactOrInt},linkClicks:{l:"Clics sur le lien",f:entier},
   views6s:{l:"Vues 6 s",f:entier},objective:{l:"Objectif",txt:1},resultLabel:{l:"Type de résultat",txt:1},
-  budget:{l:"Budget",f:euro},periode:{l:"Période",txt:1},statut:{l:"Statut",txt:1}
+  budget:{l:"Budget",f:euroCourt},periode:{l:"Période",txt:1},statut:{l:"Statut",txt:1},
+  metaAndroid:{l:"Meta Android",f:euroCourt,nt:1},metaIos:{l:"Meta iOS",f:euroCourt,nt:1},tiktokAndroid:{l:"TikTok Android",f:euroCourt,nt:1},
+  tiktokIos:{l:"TikTok iOS",f:euroCourt,nt:1},total:{l:"Total",f:euroCourt,nt:1},videos:{l:"Vidéos",txt:1}
 };
 function compactOrInt(v){return compact(v);}
 function tableCard(t,kind){
   if(!t||!t.rows||!t.rows.length)return null;
   var cols=t.columns.filter(function(c){return t.rows.some(function(r){return r[c]!=null;});});
-  var isCamp=kind==="campagnes"||kind==="annonces";
+  var isCamp=kind==="campagnes"||kind==="annonces"||kind==="planning";
   var max={};
-  cols.forEach(function(c){if(COLS[c]&&!COLS[c].txt&&!COLS[c].eng&&["cpm","cpc","ctr","spend","costPerResult","costPerInstall","frequency","budget"].indexOf(c)<0){var mx=-Infinity;t.rows.forEach(function(r){if(r[c]!=null&&r[c]>mx)mx=r[c];});max[c]=mx;}});
-  var thead=h("tr",null,isCamp?h("th",{text:kind==="annonces"?"Publicité":"Campagne"}):[h("th",{text:"Date"}),h("th",{text:"Publication"})],
+  cols.forEach(function(c){if(COLS[c]&&!COLS[c].txt&&!COLS[c].eng&&!COLS[c].nt&&["cpm","cpc","ctr","spend","costPerResult","costPerInstall","frequency","budget"].indexOf(c)<0){var mx=-Infinity;t.rows.forEach(function(r){if(r[c]!=null&&r[c]>mx)mx=r[c];});max[c]=mx;}});
+  var thead=h("tr",null,isCamp?h("th",{text:t.firstLabel||(kind==="annonces"?"Publicité":kind==="planning"?"Phase":"Campagne")}):[h("th",{text:"Date"}),h("th",{text:"Publication"})],
     cols.map(function(c){var spec=COLS[c]||{l:c};return h("th",{class:spec.txt?null:"num"},rich(spec.l));}));
   var body=t.rows.map(function(r){
     var first=isCamp?h("td",{class:"title",text:r.name}):[h("td",{class:"date",text:dateCourte(r.date)}),
       h("td",{class:"title"},r.url?h("a",{href:r.url,target:"_blank",rel:"noopener",text:r.title}):r.title)];
-    return h("tr",null,first,cols.map(function(c){
+    return h("tr",{class:r.bold?"tot":null},first,cols.map(function(c){
       var spec=COLS[c]||{f:String};var v=r[c];
       if(spec.txt)return h("td",{text:v==null?"":String(v)});
       var txt=v==null?"—":c==="engagement"&&t.engagementUnit==="%"?pct(v,2):spec.f(v);
@@ -832,7 +837,7 @@ function trendCard(m,title,getter,fmt,full,net){
   if(pts.length<2)return null;
   var col=NETCOL[net]||[COUL.rose,COUL.past];
   return h("div",{class:"card theme net-"+net},
-    h("div",{class:"chart-head"},h("h4",null,ndot(net),h("span",null,rich(title))),h("span",{class:"hint",text:pts.length+" derniers mois"})),
+    h("div",{class:"chart-head"},h("h4",null,ndot(net),h("span",null,rich(title))),h("span",{class:"hint",text:pts.length+" derniers mois"+(m.until?", "+nomMois(m.id)+" en cours":"")})),
     columnChart(pts,{cur:m.id,fmt:fmt,full:full,color:col[0],past:col[1],aria:title.replace(/\*/g,"")+" : "+pts.map(function(p){return libMois(p.id)+" "+full(p.v);}).join(", ")}),
     dataTable(["Mois","Valeur"],pts.map(function(p){return [libMois(p.id),full(p.v)];})));
 }
@@ -840,7 +845,7 @@ function budgetCard(m){
   var pts=seriesUpTo(m,function(x){return x.ads?1:null;},6).map(function(p){var mm=MONTHS[idx(p.id)];return {id:p.id,a:kv(mm.ads.meta,"spend")||0,b:kv(mm.ads.tiktok,"spend")||0};});
   if(pts.length<2)return null;
   return h("div",{class:"card"},
-    h("div",{class:"chart-head"},h("h4",{text:"Budget publicitaire"}),h("span",{class:"hint",text:pts.length+" derniers mois"})),
+    h("div",{class:"chart-head"},h("h4",{text:"Budget publicitaire"}),h("span",{class:"hint",text:pts.length+" derniers mois"+(m.until?", "+nomMois(m.id)+" en cours":"")})),
     h("div",{class:"legend"},h("span",null,h("i",{style:"background:"+NETCOL.meta[0]}),"Meta Ads"),h("span",null,h("i",{style:"background:"+NETCOL.tiktok[0]}),"TikTok Ads")),
     stackChart(pts,{cur:m.id,ca:NETCOL.meta[0],cb:NETCOL.tiktok[0],la:"Meta Ads",lb:"TikTok Ads",aria:"Budget publicitaire par mois : "+pts.map(function(p){return libMois(p.id)+" "+euro(p.a+p.b);}).join(", ")}),
     dataTable(["Mois","Meta Ads","TikTok Ads","Total"],pts.map(function(p){return [libMois(p.id),euro(p.a),euro(p.b),euro(p.a+p.b)];})));
@@ -867,7 +872,7 @@ function secVueEnsemble(m,prevM){
   if(m.ads){
     var a=kv(m.ads.meta,"spend")||0,b=kv(m.ads.tiktok,"spend")||0;
     var ov=m.overview&&m.overview.ads||{};var pill=ov.pill;
-    if(!pill&&prevM&&prevM.ads&&m.autoPills!==false){var pa=(kv(prevM.ads.meta,"spend")||0)+(kv(prevM.ads.tiktok,"spend")||0);pill=autoPill({pol:0},a+b,pa);}
+    if(!pill&&prevM&&prevM.ads&&m.autoPills!==false&&!m.until){var pa=(kv(prevM.ads.meta,"spend")||0)+(kv(prevM.ads.tiktok,"spend")||0);pill=autoPill({pol:0},a+b,pa);}
     cards.push(h("div",{class:"card kpi ov ov-pub"},h("div",{class:"kpi-label"},ndot("pub"),"Publicité · dépensé"),h("div",{class:"kpi-value",text:euro(a+b)}),
       pill?h("div",{class:"kpi-foot"},pillEl(pill)):null,ov.note?h("div",{class:"kpi-sub"},rich(ov.note)):null));
     var ia=kv(m.ads.meta,"installs"),ib=kv(m.ads.tiktok,"installs");
@@ -985,8 +990,12 @@ function pubPlateforme(parent,m,prevM,key,nom){
    ["results","costPerResult","installs","costPerInstall","conversions","clicks","linkClicks"],
    ["cpm","cpc","ctr"],
    ["videoViews","thruPlays","views6s","profileVisits","follows"]].map(function(keys){return tiles(m,"ads",key,keys,prevM);}).filter(function(t){return t.length;});
-  /* deux cartes seules sur deux lignes qui se suivent partagent la même ligne */
-  for(var i=0;i<rangs.length-1;i++){if(rangs[i].length===1&&rangs[i+1].length===1){rangs[i]=rangs[i].concat(rangs.splice(i+1,1)[0]);}}
+  /* une carte seule partage la ligne de la carte seule suivante, sinon rejoint la ligne précédente si elle a de la place */
+  for(var i=0;i<rangs.length;i++){
+    if(rangs[i].length!==1)continue;
+    if(i+1<rangs.length&&rangs[i+1].length===1){rangs[i]=rangs[i].concat(rangs.splice(i+1,1)[0]);}
+    else if(i>0&&rangs[i-1].length<=2){rangs[i-1]=rangs[i-1].concat(rangs.splice(i,1)[0]);i--;}
+  }
   rangs.forEach(function(t){sec.appendChild(rowGrid(t,chiffres?"margin-top:14px":null));chiffres++;});
   if(a.note)sec.appendChild(h("div",{style:chiffres?"margin-top:14px":null},noteCard(null,a.note)));
   if(a.campaigns&&a.campaigns.rows&&a.campaigns.rows.length){
@@ -1003,6 +1012,14 @@ function secPub(m,prevM){
   var sec=h("section",{class:"sec sec-pub",id:"publicite"},banner(m,"Publicité",a.sub||noms));
   pubPlateforme(sec,m,prevM,"meta","Meta Ads");
   pubPlateforme(sec,m,prevM,"tiktok","TikTok Ads");
+  /* blocs complémentaires : détail d'un test, répartition par plateforme, planning des semaines à venir */
+  (a.extra||[]).forEach(function(b){
+    var box=b.theme?h("div",{class:"theme net-"+b.theme}):sec;if(box!==sec)sec.appendChild(box);
+    if(b.title)box.appendChild(blockHead(b.tag||"Publicité",b.title));
+    if(b.note)box.appendChild(h("div",{style:b.title?null:"margin-top:14px"},noteCard(null,b.note)));
+    var tc=b.table?tableCard(b.table,b.kind||"annonces"):null;
+    if(tc){if(b.note||!b.title)tc.style.marginTop="14px";box.appendChild(tc);}
+  });
   if(a.analysis){sec.appendChild(blockHead("Publicité","Analyses et recommandations"));sec.appendChild(analysis(a.analysis));}
   return sec;
 }
@@ -1028,7 +1045,8 @@ var LEXIQUE=[
   ["ThruPlays*","Lectures d'une vidéo publicitaire jusqu'au bout ou pendant au moins 15 secondes."],
   ["CPM*","Coût pour 1 000 affichages d'une publicité."],
   ["CPC*","Coût moyen d'un clic sur une publicité."],
-  ["CTR*","Taux de clic, c'est-à-dire la part des affichages de la publicité qui ont donné un clic."]
+  ["CTR*","Taux de clic, c'est-à-dire la part des affichages de la publicité qui ont donné un clic."],
+  ["Audience Network*","Réseau d'applications et de sites partenaires de Meta sur lequel les publicités sont aussi diffusées, en dehors de Facebook et d'Instagram."]
 ];
 function secLexique(){
   var sec=h("section",{class:"sec",id:"lexique"},blockHead("Lexique","Comprendre les indicateurs*"));
