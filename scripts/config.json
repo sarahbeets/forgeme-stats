@@ -160,7 +160,9 @@
           "FACA156",
           "FACA157",
           "FACA149"
-        ]
+        ],
+        "decalage_jours": -1,
+        "pourquoi": "Metricool date les chiffres des campagnes Meta un jour plus tard que leur diffusion (vérifié le 8 décembre 2026 avec les chiffres par jour FAEV), la période se demande donc décalée d'un jour."
       },
       "campagnes_tiktok": {
         "metrics": [

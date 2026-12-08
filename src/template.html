@@ -641,9 +641,10 @@ function friseCard(f){
         c.installs!=null?h("small",{text:entier(c.installs)+" installation"+(c.installs>1?"s":"")}):null));});
   });
   g.appendChild(h("div",{class:"ft fx",text:"Total"}));
-  /* sous le total, les installations obtenues (phase terminée) ou attendues (phase proposée, champ attendu) */
+  /* sous le total, les installations obtenues (phase terminée), attendues (phase proposée, champ attendu)
+     ou les deux pour une phase en cours */
   f.phases.forEach(function(p,i){var s=0,ins=null;f.lignes.forEach(function(l){var c=(l.cells||[])[i];if(c&&c.budget!=null)s+=c.budget;if(c&&c.installs!=null)ins=(ins||0)+c.installs;});
-    var sous=ins!=null?entier(ins)+" installation"+(ins>1?"s":""):p.attendu!=null?entier(p.attendu)+" installations attendues":null;
+    var sous=ins!=null?entier(ins)+" installation"+(ins>1?"s":"")+(p.etat==="encours"&&p.attendu!=null?" sur "+entier(p.attendu)+" attendues":""):p.attendu!=null?entier(p.attendu)+" installations attendues":null;
     g.appendChild(h("div",{class:"ft"},euroCourt(s)+" "+(p.totalLabel||ETATS[p.etat]||""),sous?h("small",{text:sous}):null));});
   var etats=[];f.phases.forEach(function(p){if(p.etat&&etats.indexOf(p.etat)<0)etats.push(p.etat);});
   return h("div",{class:"card"},h("div",{class:"twrap"},g),

@@ -5,7 +5,8 @@
   requetes AAAA-MM [--jusqu-au AAAA-MM-JJ]
       Affiche, pour chaque fichier attendu, la période et la liste exacte des métriques
       à demander (dans cet ordre). --jusqu-au arrête la période avant la fin du mois
-      (mois en cours).
+      (mois en cours). Les fichiers listés dans « periodes_decalees » (campagnes Meta)
+      se demandent sur leur propre période, décalée d'un jour (voir config.json).
 
   preparer AAAA-MM --brut DOSSIER --sortie FICHIER.json [--jusqu-au AAAA-MM-JJ]
       Lit dans DOSSIER les réponses Metricool enregistrées telles quelles
@@ -27,7 +28,7 @@ import calendar
 import json
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -836,9 +837,17 @@ def main():
     conf = config()["metricool"]
     if a.cmd == "requetes":
         debut, fin = periode(a.mois, conf["fuseau"], a.jusqua)
-        print(json.dumps({"brandId": conf["brandId"], "from": debut, "to": fin,
-                          "fichiers": {nom: q["metrics"] for nom, q in conf["requetes"].items()}},
-                         ensure_ascii=False, indent=1))
+        sortie = {"brandId": conf["brandId"], "from": debut, "to": fin,
+                  "fichiers": {nom: q["metrics"] for nom, q in conf["requetes"].items()}}
+        decalees = {}
+        for nom, q in conf["requetes"].items():
+            if q.get("decalage_jours"):
+                ecart = timedelta(days=q["decalage_jours"])
+                decalees[nom] = {"from": (datetime.fromisoformat(debut) + ecart).isoformat(),
+                                 "to": (datetime.fromisoformat(fin) + ecart).isoformat()}
+        if decalees:
+            sortie["periodes_decalees"] = decalees
+        print(json.dumps(sortie, ensure_ascii=False, indent=1))
         return 0
     if a.jusqua:
         periode(a.mois, conf["fuseau"], a.jusqua)
