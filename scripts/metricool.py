@@ -148,11 +148,14 @@ def kpis_instagram(lignes, met, plus=None, met_plus=None):
     posts, reels, stories = entier(s("IGEV04")) or 0, entier(s("IGEV22")) or 0, entier(s("IGEV16")) or 0
     gagnes, perdus = entier(s("IGEV43")), entier(s("IGEV44"))
     k = {"followers": entier(d("IGEV01")), "views": entier(s("IGEV05"))}
-    if gagnes or perdus:
-        # Instagram ne donne ces deux chiffres qu'à partir de 100 abonnés
+    # Instagram ne donne les abonnés gagnés et perdus qu'à partir de 100 abonnés, parfois pour une partie
+    # des jours seulement : ils ne sont affichés que s'ils existent pour chaque jour relevé, et le solde
+    # vient toujours des relevés d'abonnés (raccordé ensuite au dernier relevé du mois précédent)
+    cg, cp = met.index("IGEV43"), met.index("IGEV44")
+    complets = all(num(l[cg]) is not None or num(l[cp]) is not None for l in lignes_triees if num(l[col]) is not None)
+    if (gagnes or perdus) and complets:
         k["followersGained"], k["followersLost"] = gagnes, perdus
-        k["netFollowers"] = (gagnes or 0) - (perdus or 0)
-    elif len(abonnes) >= 2:
+    if len(abonnes) >= 2:
         k["netFollowers"] = entier(abonnes[-1][1] - abonnes[0][1])
     k["posts"], k["reels"] = posts, reels
     if stories:
@@ -417,7 +420,7 @@ def raccorder_mois_precedent(sortie):
         if dernier[0] < jours[0][0]:
             cur["daily"] = [dernier] + jours
         k = cur.get("kpi") or {}
-        if res == "instagram" and "followersGained" not in k and k.get("followers") is not None:
+        if res == "instagram" and k.get("followers") is not None:
             k["netFollowers"] = entier(k["followers"] - dernier[1])
 
 
