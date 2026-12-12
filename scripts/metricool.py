@@ -523,7 +523,20 @@ def preparer(mois, dossier: Path, jusqua=None):
                         "impressions": entier(r["impressions"]), "reach": entier(r["reach"])}
             t = table_posts(stories, ["date", "texte", "url", "type", "impressions", "reach", "replies", "tapsForward", "exits"],
                             "reach", ["reach", "impressions"], 8, ts)
-            if t["rows"] and any((r.get("reach") or 0) or (r.get("impressions") or 0) for r in t["rows"]):
+            avec = [r for r in t["rows"] if (r.get("reach") or 0) or (r.get("impressions") or 0)]
+            if avec:
+                sans = len(t["rows"]) - len(avec)
+                if sans:
+                    # Instagram ne donne la portée d'une story qu'après coup : celles qui n'ont encore ni portée
+                    # ni impressions attendent la mise à jour suivante pour entrer dans le tableau et les cartes
+                    t["rows"] = avec
+                    k = sortie["instagram"].setdefault("kpi", {})
+                    for cle in ("stories", "contents"):
+                        if k.get(cle) is not None:
+                            k[cle] -= sans
+                    k["avgReachPerStory"] = arrondi(sum(r.get("reach") or 0 for r in avec) / len(avec), 1)
+                    print("%d stories Instagram sans portée ni impressions pour l'instant, laissées de côté "
+                          "jusqu'à la prochaine mise à jour." % sans, file=sys.stderr)
                 sortie["instagram"]["stories"] = t
             elif t["rows"]:
                 sortie["instagram"].get("kpi", {}).pop("avgReachPerStory", None)
