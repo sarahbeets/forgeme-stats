@@ -237,6 +237,10 @@ def kpis_publicite(lignes, met):
     return (meta if meta.get("impressions") else None, tiktok if tiktok.get("impressions") else None)
 
 
+# assez de lignes pour garder toutes les stories d'un mois dans le tableau
+LIMITE_STORIES = 16
+
+
 def table_posts(lignes, champs, tri, colonnes, limite=5, transformer=None):
     rows = []
     for l in lignes or []:
@@ -521,15 +525,16 @@ def preparer(mois, dossier: Path, jusqua=None):
             def ts(r):
                 return {"date": date_iso(r["date"]), "title": titre_par_defaut(r["texte"]) or "Story", "url": r["url"],
                         "impressions": entier(r["impressions"]), "reach": entier(r["reach"])}
+            # toutes les stories d'abord, pour repérer celles qui n'ont pas encore de chiffres avant de couper le tableau
             t = table_posts(stories, ["date", "texte", "url", "type", "impressions", "reach", "replies", "tapsForward", "exits"],
-                            "reach", ["reach", "impressions"], 8, ts)
+                            "reach", ["reach", "impressions"], len(stories), ts)
             avec = [r for r in t["rows"] if (r.get("reach") or 0) or (r.get("impressions") or 0)]
             if avec:
                 sans = len(t["rows"]) - len(avec)
+                t["rows"] = avec[:LIMITE_STORIES]
                 if sans:
                     # Instagram ne donne la portée d'une story qu'après coup : celles qui n'ont encore ni portée
                     # ni impressions attendent la mise à jour suivante pour entrer dans le tableau et les cartes
-                    t["rows"] = avec
                     k = sortie["instagram"].setdefault("kpi", {})
                     for cle in ("stories", "contents"):
                         if k.get(cle) is not None:
