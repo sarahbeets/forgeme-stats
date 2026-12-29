@@ -238,7 +238,7 @@ def kpis_publicite(lignes, met):
 
 
 # assez de lignes pour garder toutes les stories d'un mois dans le tableau
-LIMITE_STORIES = 16
+LIMITE_STORIES = 24
 
 
 def table_posts(lignes, champs, tri, colonnes, limite=5, transformer=None):
